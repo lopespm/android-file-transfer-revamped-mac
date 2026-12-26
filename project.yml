@@ -1,0 +1,135 @@
+name: AndroidFileTransferRevamped
+options:
+  bundleIdPrefix: com.pedrolopes
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+
+schemes:
+  AndroidFileTransferRevamped:
+    build:
+      targets:
+        AndroidFileTransferRevamped: all
+        AndroidFileTransferRevampedCore: all
+        CLibMTP: all
+    test:
+      targets:
+        - AndroidFileTransferRevampedTests
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_STRICT_CONCURRENCY: complete
+
+targets:
+  CLibMTP:
+    type: framework
+    platform: macOS
+    sources:
+      - CLibMTP/src/mtp_bridge.c
+      - CLibMTP/include/mtp_bridge.h
+      - CLibMTP/include/CLibMTP.h
+    settings:
+      base:
+        INFOPLIST_FILE: CLibMTP/Info.plist
+        HEADER_SEARCH_PATHS:
+          - $(SRCROOT)/Vendor/include
+          - $(SRCROOT)/CLibMTP/include
+        OTHER_CFLAGS:
+          - -Wall
+          - -Wextra
+        DEFINES_MODULE: YES
+        LD_RUNPATH_SEARCH_PATHS:
+          - "@loader_path/../Frameworks"
+          - "@executable_path/../Frameworks"
+        OTHER_LDFLAGS:
+          - "$(SRCROOT)/Vendor/libmtp.9.dylib"
+          - "$(SRCROOT)/Vendor/libusb-1.0.0.dylib"
+
+  AndroidFileTransferRevampedCore:
+    type: framework
+    platform: macOS
+    sources:
+      - AndroidFileTransferRevampedCore
+    dependencies:
+      - target: CLibMTP
+    settings:
+      base:
+        INFOPLIST_FILE: AndroidFileTransferRevampedCore/Info.plist
+
+  AndroidFileTransferRevamped:
+    type: application
+    platform: macOS
+    productName: Android File Transfer Revamped
+    sources:
+      - AndroidFileTransferRevamped
+    dependencies:
+      - target: AndroidFileTransferRevampedCore
+      - target: CLibMTP
+    preBuildScripts:
+      - name: Copy vendored dylibs
+        script: |
+          set -e
+          mkdir -p "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Frameworks"
+          cp -f "${SRCROOT}/Vendor/libmtp.9.dylib" "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Frameworks/"
+          cp -f "${SRCROOT}/Vendor/libusb-1.0.0.dylib" "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Frameworks/"
+          chmod +w "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Frameworks/"*.dylib
+          install_name_tool -id "@rpath/libmtp.9.dylib" "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Frameworks/libmtp.9.dylib" || true
+          install_name_tool -id "@rpath/libusb-1.0.0.dylib" "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Frameworks/libusb-1.0.0.dylib" || true
+          install_name_tool -change "@rpath/libusb-1.0.0.dylib" "@rpath/libusb-1.0.0.dylib" "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Frameworks/libmtp.9.dylib" || true
+          codesign --force --sign - "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Frameworks/libmtp.9.dylib" || true
+          codesign --force --sign - "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Frameworks/libusb-1.0.0.dylib" || true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pedrolopes.androidfiletransferrevamped
+        PRODUCT_NAME: Android File Transfer Revamped
+        EXECUTABLE_NAME: AndroidFileTransferRevamped
+        INFOPLIST_FILE: AndroidFileTransferRevamped/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        LD_RUNPATH_SEARCH_PATHS:
+          - "@executable_path/../Frameworks"
+          - "@loader_path"
+        OTHER_LDFLAGS:
+          - -Wl,-rpath,@executable_path/../Frameworks
+          - -Wl,-rpath,@loader_path
+        FRAMEWORK_SEARCH_PATHS:
+          - $(SRCROOT)/Vendor
+        LIBRARY_SEARCH_PATHS:
+          - $(SRCROOT)/Vendor
+        OTHER_SWIFT_FLAGS:
+          - -enable-actor-data-race-checks
+
+  AndroidFileTransferRevampedTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - AndroidFileTransferRevampedTests
+      - AndroidFileTransferRevamped/ViewModels/TransferViewModel.swift
+      - AndroidFileTransferRevamped/ViewModels/FileBrowserViewModel.swift
+    dependencies:
+      - target: AndroidFileTransferRevampedCore
+      - target: CLibMTP
+    preBuildScripts:
+      - name: Copy vendored dylibs
+        script: |
+          set -e
+          mkdir -p "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Frameworks"
+          cp -f "${SRCROOT}/Vendor/libmtp.9.dylib" "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Frameworks/"
+          cp -f "${SRCROOT}/Vendor/libusb-1.0.0.dylib" "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Frameworks/"
+          chmod +w "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Frameworks/"*.dylib
+          install_name_tool -id "@rpath/libmtp.9.dylib" "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Frameworks/libmtp.9.dylib" || true
+          install_name_tool -id "@rpath/libusb-1.0.0.dylib" "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Frameworks/libusb-1.0.0.dylib" || true
+          install_name_tool -change "@rpath/libusb-1.0.0.dylib" "@rpath/libusb-1.0.0.dylib" "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Frameworks/libmtp.9.dylib" || true
+          codesign --force --sign - "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Frameworks/libmtp.9.dylib" || true
+          codesign --force --sign - "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/Frameworks/libusb-1.0.0.dylib" || true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pedrolopes.androidfiletransferrevamped.tests
+        GENERATE_INFOPLIST_FILE: YES
+        LD_RUNPATH_SEARCH_PATHS:
+          - "@executable_path/../Frameworks"
+          - "@loader_path/../Frameworks"
