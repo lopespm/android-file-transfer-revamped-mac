@@ -124,3 +124,8 @@ The app version comes from `AndroidFileTransferRevamped/Info.plist`.
   the libmtp cancellation patch.
 - Run `bash scripts/tests/transfer-safety.sh` to run the native bridge tests
   on their own.
+
+## License
+
+Android File Transfer Revamped is licensed under the [Apache License 2.0](LICENSE).
+Bundled dependencies have their own licenses in [Vendor/](Vendor/).
