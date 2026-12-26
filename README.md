@@ -3,7 +3,7 @@
 Browse your Android device and copy files and folders between it and your Mac
 over USB. Drag items between the app and Finder to upload or download them. Simple and straight to the point.
 
-<img width="976" height="613" alt="output" src="https://github.com/user-attachments/assets/53d58a85-4fc8-4466-b701-f4e83796d7b7" />
+<img width="976" height="613" alt="output" src="https://github.com/user-attachments/assets/d9538e3d-72b6-4fbc-a2f8-e19753b2d7e7" />
 
 ## Why this app exists
 
